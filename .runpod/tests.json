@@ -122,15 +122,15 @@
       "timeout": 300000
     }
   ],
-  "config": {
-    "gpuTypeId": "NVIDIA GeForce RTX 3090",
-    "gpuCount": 1,
-    "env": [
-      {
-        "key": "REFRESH_WORKER",
-        "value": "false"
-      }
-    ],
-    "allowedCudaVersions": ["13.0"]
-  }
+ "config": {
+  "gpuTypeId": "NVIDIA RTX A5000",
+  "gpuCount": 1,
+  "env": [
+    {
+      "key": "REFRESH_WORKER",
+      "value": "false"
+    }
+  ],
+  "allowedCudaVersions": ["12.8", "12.9", "13.0"]
+}
 }
