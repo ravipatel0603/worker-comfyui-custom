@@ -59,6 +59,67 @@ echo "worker-comfyui: GPU available — $GPU_CHECK"
 # Ensure ComfyUI-Manager runs in offline network mode inside the container
 comfy-manager-set-mode offline || echo "worker-comfyui - Could not set ComfyUI-Manager network_mode" >&2
 
+
+# ---------------------------------------------------------------------------
+# Load models from RunPod Hugging Face Model Cache
+# ---------------------------------------------------------------------------
+echo "worker-comfyui: Setting up cached models..."
+
+CACHE_REPO="/runpod-volume/huggingface-cache/hub/models--rakesh-2003--runpod-comfyui-models"
+SNAPSHOT_DIR="$CACHE_REPO/snapshots"
+
+if [ ! -d "$SNAPSHOT_DIR" ]; then
+    echo "ERROR: Hugging Face model cache not found: $SNAPSHOT_DIR"
+    exit 1
+fi
+
+MODEL_SNAPSHOT=$(find "$SNAPSHOT_DIR" -mindepth 1 -maxdepth 1 -type d | head -n 1)
+
+if [ -z "$MODEL_SNAPSHOT" ]; then
+    echo "ERROR: No model snapshot found."
+    exit 1
+fi
+
+echo "worker-comfyui: Using model snapshot: $MODEL_SNAPSHOT"
+
+# Create ComfyUI model directories
+mkdir -p /comfyui/models/diffusion_models
+mkdir -p /comfyui/models/text_encoders
+mkdir -p /comfyui/models/vae
+mkdir -p /comfyui/models/upscale_models
+
+# Link Flux Klein
+ln -sfn "$MODEL_SNAPSHOT/diffusion_models/flux3-image-klein-int8-convrot.safetensors" \
+    /comfyui/models/diffusion_models/flux3-image-klein-int8-convrot.safetensors
+
+# Link Qwen3VL
+ln -sfn "$MODEL_SNAPSHOT/text_encoders/qwen3vl_4b_int8_convrot.safetensors" \
+    /comfyui/models/text_encoders/qwen3vl_4b_int8_convrot.safetensors
+
+# Link Flux2 VAE
+ln -sfn "$MODEL_SNAPSHOT/vae/flux2-vae.safetensors" \
+    /comfyui/models/vae/flux2-vae.safetensors
+
+# Link Upscale model
+ln -sfn "$MODEL_SNAPSHOT/upscale_models/4x_NMKD-Siax_200k.pth" \
+    /comfyui/models/upscale_models/4x_NMKD-Siax_200k.pth
+
+# Verify all model files
+for MODEL in \
+    /comfyui/models/diffusion_models/flux3-image-klein-int8-convrot.safetensors \
+    /comfyui/models/text_encoders/qwen3vl_4b_int8_convrot.safetensors \
+    /comfyui/models/vae/flux2-vae.safetensors \
+    /comfyui/models/upscale_models/4x_NMKD-Siax_200k.pth
+do
+    if [ ! -f "$MODEL" ]; then
+        echo "ERROR: Model missing: $MODEL"
+        exit 1
+    fi
+    echo "Model ready: $MODEL"
+done
+
+echo "worker-comfyui: All cached models are ready."
+
 echo "worker-comfyui: Starting ComfyUI"
 
 # Allow operators to tweak verbosity; default is DEBUG.
